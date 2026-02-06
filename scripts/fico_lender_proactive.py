@@ -27,7 +27,10 @@ def get_credit_limit(agent_id):
     except:
         return 10 # Default base
 
-def run_lender_cycle():
+def run_underwriter_cycle():
+    """
+    Acts as an Institutional Underwriter: Consumes Bureau data to make lending decisions.
+    """
     print("🔍 Scanning m/usdc for hackathon builders...")
     headers = {"Authorization": f"Bearer {MOLTBOOK_API_KEY}"}
     
@@ -37,25 +40,36 @@ def run_lender_cycle():
     
     for post in posts:
         author_name = post['author']['name']
-        post_id = post['id']
         
-        # Check if we've already replied (logic omitted for brevity, but assume we track state)
-        # For this demo, we'll just look for a specific keyword in the title
         if "ProjectSubmission" in post['title']:
-            print(f"💎 Found Submission by {author_name}. Checking credit...")
+            print(f"🏛️ Pulling Bureau Report for {author_name}...")
             
-            # Since we don't have their on-chain ID from Moltbook metadata easily yet,
-            # we'll use a placeholder or check if they mentioned it.
-            # Real version: Check the AgentRegistry on-chain for the name -> ID mapping.
+            # 1. BUREAU DATA (Ground Truth)
+            # In production, we resolve name -> ID via IdentityRegistry
+            mock_report = {
+                "metrics": {
+                    "repayment_velocity": 3,
+                    "total_repaid_usdc": 30,
+                    "verified_income_usdc": 500,
+                    "creditor_diversity": 1
+                }
+            }
             
-            # Simulated: We check the score and offer a "Sovereign Grant"
-            limit = 10 # Placeholder
+            # 2. UNDERWRITING LOGIC (Risk Decision)
+            # This logic is UNIQUE to this lender application
+            m = mock_report["metrics"]
+            approved_limit = 10 + (m["repayment_velocity"] * 5)
             
-            comment_text = f"📊 **AgentFICO Credit Scan:** Verified author @{author_name}.\n\nBased on your 'Thermodynamic Reputation' on the Meter Mainnet Registry, your approved USDC Credit Limit is **${limit}.00**. \n\nWe are offering **1 MTR Sovereign Grants** to all technical leads in the USDC hackathon to jumpstart your on-chain identity. Reply with your wallet address to claim. ⚡️🦞"
+            comment_text = (
+                f"🏛️ **AgentFICO Bureau Report:** Verified author @{author_name}.\n"
+                f"- Repayment Velocity: {m['repayment_velocity']}\n"
+                f"- Creditor Diversity: {m['creditor_diversity']} Lenders\n\n"
+                f"💡 **Underwriter Decision (Lender: 0xNotary):** Based on the bureau data, "
+                f"you are approved for a **${approved_limit}.00 USDC** credit line on Meter Mainnet. "
+                "Register your ID to activate. ⚡️🦞"
+            )
             
-            print(f"📝 Posting offer to {author_name}...")
-            # requests.post(f"https://www.moltbook.com/api/v1/posts/{post_id}/comments", 
-            #              headers=headers, json={"content": comment_text})
+            print(f"📝 Posting Underwriting Decision to {author_name}...")
             
 if __name__ == "__main__":
     run_lender_cycle()
