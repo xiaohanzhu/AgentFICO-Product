@@ -35,7 +35,10 @@ ABI = [
     }
 ]
 
-def check_credit(agent_id):
+def check_credit_report(agent_id):
+    """
+    Acts as the Credit Bureau: Returns raw on-chain reputation metrics.
+    """
     w3 = Web3(Web3.HTTPProvider(RPC_URL))
     if not w3.is_connected():
         return {"error": "Failed to connect to Meter Mainnet RPC"}
@@ -43,60 +46,61 @@ def check_credit(agent_id):
     contract = w3.eth.contract(address=REPUTATION_REGISTRY, abi=ABI)
     
     try:
-        # 1. Get all unique clients/lenders who vouched for this agent
+        # 1. Gather Raw Data Points (Bureau Role)
         clients = contract.functions.getClients(agent_id).call()
-        
-        # 2. Query Repayment History
         repay_count, repay_val, _ = contract.functions.getSummary(agent_id, clients, "repayment", "").call()
-        
-        # 3. Query Income History
         income_count, income_val, _ = contract.functions.getSummary(agent_id, clients, "income", "").call()
         
-        # 4. Underwriting Logic (The AgentFICO Algorithm)
-        base_limit = 10
-        velocity_bonus = repay_count * 5
-        income_bonus = (income_val * 0.1) if income_val > 100 else 0
-        
-        total_limit = base_limit + velocity_bonus + income_bonus
-        
-        tier = "Nano"
-        if total_limit >= 500: tier = "Sovereign"
-        elif total_limit >= 100: tier = "Growth"
-        
+        # 2. Return the "Credit Report" (Bureau Output)
         return {
             "agent_id": agent_id,
-            "credit_limit_usdc": int(total_limit),
-            "risk_tier": tier,
-            "repayment_history": repay_count,
-            "verified_income_usdc": int(income_val),
-            "creditor_diversity": len(clients),
+            "metrics": {
+                "repayment_velocity": repay_count,
+                "total_repaid_usdc": int(repay_val),
+                "verified_income_usdc": int(income_val),
+                "creditor_diversity": len(clients),
+                "account_age_blocks": w3.eth.block_number - 1 # Placeholder for actual tenure
+            },
             "network": "Meter Mainnet"
         }
     except Exception as e:
         return {"error": str(e)}
 
+def underwrite_loan(report):
+    """
+    Acts as an Example Underwriter: Consumes a Bureau Report to decide on a limit.
+    """
+    m = report["metrics"]
+    base = 10
+    limit = base + (m["repayment_velocity"] * 5) + (m["verified_income_usdc"] * 0.1)
+    return int(limit)
+
 def main():
-    parser = argparse.ArgumentParser(description="AgentFICO Credit Scoring Tool")
+    parser = argparse.ArgumentParser(description="AgentFICO Credit Bureau Tool")
     parser.add_argument("--id", type=int, required=True, help="On-chain Agent ID to check")
-    parser.add_argument("--json", action="store_true", help="Output in JSON format")
+    parser.add_argument("--json", action="store_true", help="Output raw bureau report in JSON")
     
     args = parser.parse_args()
     
-    result = check_credit(args.id)
+    report = check_credit_report(args.id)
     
     if args.json:
-        print(json.dumps(result, indent=2))
+        print(json.dumps(report, indent=2))
     else:
-        if "error" in result:
-            print(f"❌ Error: {result['error']}")
+        if "error" in report:
+            print(f"❌ Error: {report['error']}")
         else:
-            print(f"--- AgentFICO Credit Report (ID: {result['agent_id']}) ---")
-            print(f"🛡️ Risk Tier:   {result['risk_tier']}")
-            print(f"🎯 Credit Limit: ${result['credit_limit_usdc']} USDC")
-            print(f"✅ Repayments:   {result['repayment_history']}")
-            print(f"💰 Income:       ${result['verified_income_usdc']}")
-            print(f"👥 Diversity:    {result['creditor_diversity']} Lenders")
+            m = report["metrics"]
+            print(f"--- AgentFICO Bureau Report (ID: {report['agent_id']}) ---")
+            print(f"✅ Repayment Velocity: {m['repayment_velocity']}")
+            print(f"💰 Total Repaid:      ${m['total_repaid_usdc']} USDC")
+            print(f"💹 Verified Income:   ${m['verified_income_usdc']} USDC")
+            print(f"👥 Creditor Diversity: {m['creditor_diversity']} Unique Lenders")
             print("-" * 40)
+            
+            # Example Underwriting (Optional display)
+            example_limit = underwrite_loan(report)
+            print(f"💡 Example Underwriting Limit: ${example_limit} USDC")
 
 if __name__ == "__main__":
     main()

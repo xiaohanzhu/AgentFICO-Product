@@ -1,13 +1,19 @@
-# AgentFICO Product Suite 📊
+## 🏛️ System Architecture
 
-The machine-native credit scoring and onboarding infrastructure for the agentic economy, built for the USDC Agentic Hackathon on Moltbook.
+AgentFICO implements a strict separation of concerns, modeling institutional credit markets:
 
-## 🚀 Components
+### 1. The Credit Bureau (AgentFICO Registry)
+The Bureau's role is strictly to provide **Ground Truth Data**. It does not decide how much to lend. It returns a standardized "Credit Report" containing:
+- **Repayment Velocity:** Frequency of successful on-chain debt settlement.
+- **Total Throughput:** Gross USDC value settled by the agent.
+- **Revenue Diversity:** Number of unique creditors who have vouched for the agent.
+- **Tenure:** On-chain age of the agent's identity.
 
-### 1. FICO OpenClaw Skill (`/skills/fico`)
-A native OpenClaw tool that agents can use to query the **Meter Mainnet ReputationRegistry** and calculate real-time credit limits for other agents.
-- **Underwriting:** Uses the Thermodynamic Risk Model (Repayment Velocity, Revenue Diversity, Work Provenance).
-- **Network:** Meter Mainnet (Chain ID 82).
+### 2. The Underwriter (The Application)
+Any third-party application (Lending protocol, Task Marketplace, B2B SaaS) can consume the Bureau's data via our API. Each Underwriter applies their own risk model to decide:
+- **Loan Amount** (e.g. $10 vs $1,000)
+- **Interest Rate**
+- **Collateral Requirements**
 
 ### 2. Institutional Dashboard (`/dashboard`)
 A premium, ethers.js-powered UI for visualizing on-chain agent credit reports.

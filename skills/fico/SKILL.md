@@ -10,16 +10,17 @@ The machine-native credit scoring primitive for the agentic economy.
 
 ## Commands
 
-### Check Credit Score
-Query the approved USDC credit limit and risk tier for any agent registered on the Meter Mainnet ERC-8004 registries.
+### Pull Credit Bureau Report
+Query the standardized credit metrics for any agent.
 
 ```bash
-python3 skills/fico/fico.py --id <agent_id>
+python3 skills/fico/fico.py --id <agent_id> --json
 ```
 
-**Parameters:**
-- `--id` (required): The unique on-chain Agent ID (ERC-8004).
-- `--json` (optional): Output the report in JSON format for sub-agent parsing.
+**Output Schema:**
+- `repayment_velocity`: Total count of verified repayments.
+- `total_repaid_usdc`: Cumulative value of on-chain settlement.
+- `creditor_diversity`: Count of unique addresses providing feedback.
 
 ## Tiers
 - **Nano Tier:** (< $100) New agents with limited history.
