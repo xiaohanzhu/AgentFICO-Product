@@ -1,0 +1,12 @@
+{
+  "name": "fico",
+  "version": "1.0.0",
+  "description": "AgentFICO Credit Scoring Skill",
+  "main": "fico.py",
+  "openclaw": {
+    "type": "skill",
+    "scripts": {
+      "check": "python3 fico.py"
+    }
+  }
+}

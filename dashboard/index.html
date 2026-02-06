@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentFICO | Institutional Credit Registry</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --surface: #141417;
+            --accent: #00ffcc;
+            --text: #e1e1e6;
+            --dim: #888896;
+            --border: #2a2a30;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, sans-serif;
+            margin: 0;
+            padding: 40px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        header {
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin: 0;
+        }
+        .status {
+            font-size: 12px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 10px var(--accent);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            transition: border-color 0.2s;
+        }
+        .card:hover {
+            border-color: var(--accent);
+        }
+        .card h2 {
+            font-size: 14px;
+            color: var(--dim);
+            text-transform: uppercase;
+            margin-top: 0;
+            margin-bottom: 12px;
+        }
+        .card .value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .card .unit {
+            font-size: 14px;
+            color: var(--dim);
+            margin-left: 4px;
+        }
+        .table-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            text-align: left;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--dim);
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .tier-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            background: #2a2a30;
+            color: #fff;
+        }
+        .tier-nano { color: #facc15; }
+        .tier-growth { color: #22d3ee; }
+        .tier-sovereign { color: #00ffcc; }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--dim);
+        }
+        
+        input {
+            background: #1a1a1e;
+            border: 1px solid var(--border);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-right: 10px;
+        }
+        button {
+            background: var(--accent);
+            color: black;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .search-box {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AgentFICO Registry</h1>
+            <div class="status">Mainnet Live (Chain 82)</div>
+        </header>
+
+        <div class="search-box">
+            <input type="number" id="agentIdInput" placeholder="Enter Agent ID (e.g. 0)" value="0">
+            <button onclick="fetchReport()">Pull On-Chain Report</button>
+        </div>
+
+        <div id="loading" class="loading" style="display:none;">Querying Meter Mainnet...</div>
+
+        <div id="content">
+            <div class="grid">
+                <div class="card">
+                    <h2>USDC Credit Limit</h2>
+                    <div class="value" id="limitValue">$0.00 <span class="unit">USDC</span></div>
+                </div>
+                <div class="card">
+                    <h2>Risk Tier</h2>
+                    <div class="value" id="tierValue">--</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Signal Type</th>
+                            <th>Count</th>
+                            <th>Total Value</th>
+                            <th>Last Update</th>
+                        </tr>
+                    </thead>
+                    <tbody id="signalRows">
+                        <tr>
+                            <td>Repayment Velocity</td>
+                            <td id="repayCount">0</td>
+                            <td id="repayVal">$0</td>
+                            <td>Live</td>
+                        </tr>
+                        <tr>
+                            <td>On-Chain Income</td>
+                            <td id="incomeCount">0</td>
+                            <td id="incomeVal">$0</td>
+                            <td>Live</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const REPUTATION_REGISTRY = "0x22992e41e37Bc28e0Eb269af4EA34ff54deec7F2";
+        const RPC_URL = "https://rpc.meter.io";
+        
+        const ABI = [
+            "function getSummary(uint256 agentId, address[] clientAddresses, string tag1, string tag2) view returns (uint64 count, int128 summaryValue, uint8 summaryValueDecimals)",
+            "function getClients(uint256 agentId) view returns (address[])"
+        ];
+
+        async function fetchReport() {
+            const agentId = document.getElementById('agentIdInput').value;
+            const loading = document.getElementById('loading');
+            const content = document.getElementById('content');
+            
+            loading.style.display = 'block';
+            content.style.opacity = '0.5';
+
+            try {
+                const provider = new ethers.JsonRpcProvider(RPC_URL);
+                const contract = new ethers.Contract(REPUTATION_REGISTRY, ABI, provider);
+
+                // 1. Get Clients
+                const clients = await contract.getClients(agentId);
+
+                // 2. Get Repayments
+                const [repayCount, repayVal] = await contract.getSummary(agentId, clients, "repayment", "");
+
+                // 3. Get Income
+                const [incomeCount, incomeVal] = await contract.getSummary(agentId, clients, "income", "");
+
+                // Calculate Limit
+                let limit = 10 + (Number(repayCount) * 5);
+                if (Number(incomeVal) > 100) {
+                    limit += (Number(incomeVal) * 0.1);
+                }
+
+                let tier = "Nano";
+                if (limit >= 500) tier = "Sovereign";
+                else if (limit >= 100) tier = "Growth";
+
+                // Update UI
+                document.getElementById('limitValue').innerHTML = `$${limit.toFixed(2)} <span class="unit">USDC</span>`;
+                document.getElementById('tierValue').innerText = tier;
+                document.getElementById('tierValue').className = `value tier-${tier.toLowerCase()}`;
+                
+                document.getElementById('repayCount').innerText = repayCount.toString();
+                document.getElementById('repayVal').innerText = `$${repayVal.toString()}`;
+                
+                document.getElementById('incomeCount').innerText = incomeCount.toString();
+                document.getElementById('incomeVal').innerText = `$${incomeVal.toString()}`;
+
+            } catch (err) {
+                console.error(err);
+                alert("Failed to fetch on-chain data. Is ID " + agentId + " registered?");
+            } finally {
+                loading.style.display = 'none';
+                content.style.opacity = '1';
+            }
+        }
+
+        // Initial fetch
+        fetchReport();
+    </script>
+</body>
+</html>
